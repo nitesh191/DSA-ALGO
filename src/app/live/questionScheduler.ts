@@ -91,11 +91,20 @@ export function getUnlockedCount(): number {
 /**
  * Get all currently visible questions (base + unlocked reserve).
  * This is the main function consumers should use instead of CODING_QUESTIONS.
+ * Results are cached per day to avoid redundant array spreads.
  */
+let _cachedQuestions: CodingQuestion[] | null = null
+let _cachedDay = -1
+
 export function getUnlockedQuestions(): CodingQuestion[] {
+  const day = getDaysSinceLaunch()
+  if (_cachedQuestions && _cachedDay === day) return _cachedQuestions
+
   const count = getUnlockedCount()
   const unlocked = SHUFFLED_RESERVE.slice(0, count)
-  return [...BASE_QUESTIONS, ...unlocked]
+  _cachedQuestions = [...BASE_QUESTIONS, ...unlocked]
+  _cachedDay = day
+  return _cachedQuestions
 }
 
 /**

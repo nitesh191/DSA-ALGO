@@ -6,6 +6,7 @@ import type { CodingQuestion, Language, Difficulty, Topic } from './questions'
 import { runTests } from './testRunner'
 import type { RunResult } from './testRunner'
 import CodeEditor from './CodeEditor'
+import { CountdownTimer } from './CountdownTimer'
 import { useUserStore } from '@/store/userStore'
 
 const DIFF_CFG: Record<Difficulty, { color: string; bg: string }> = {
@@ -72,24 +73,6 @@ export default function LivePage() {
   // Daily challenge
   const dailyIndex = useMemo(() => getDailyChallengeIndex(allQuestions), [allQuestions])
   const dailyChallenge = allQuestions[dailyIndex]
-
-  // Countdown to midnight
-  const [countdown, setCountdown] = useState('')
-  useEffect(() => {
-    const tick = () => {
-      const now = new Date()
-      const midnight = new Date(now)
-      midnight.setHours(24, 0, 0, 0)
-      const diff = midnight.getTime() - now.getTime()
-      const h = Math.floor(diff / 3600000)
-      const m = Math.floor((diff % 3600000) / 60000)
-      const s = Math.floor((diff % 60000) / 1000)
-      setCountdown(`${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`)
-    }
-    tick()
-    const interval = setInterval(tick, 1000)
-    return () => clearInterval(interval)
-  }, [])
 
   // Filter questions
   const filtered = useMemo(() => {
@@ -295,9 +278,7 @@ export default function LivePage() {
               <div style={{ fontFamily: 'Hanken Grotesk,sans-serif', fontSize: '10px', color: '#7a756e', marginBottom: '4px' }}>
                 Resets in
               </div>
-              <div style={{ fontFamily: "'Space Mono', monospace", fontSize: '18px', fontWeight: 700, color: '#f3dfc0', letterSpacing: '0.05em' }}>
-                {countdown}
-              </div>
+              <CountdownTimer style={{ fontFamily: "'Space Mono', monospace", fontSize: '18px', fontWeight: 700, color: '#f3dfc0', letterSpacing: '0.05em', display: 'block' }} />
             </div>
           </div>
 
@@ -371,7 +352,7 @@ export default function LivePage() {
                 </span>
               </div>
               <div style={{ fontFamily: 'Hanken Grotesk,sans-serif', fontSize: '11px', color: '#7a756e' }}>
-                Next unlock: <span style={{ fontFamily: "'Space Mono', monospace", color: '#82aaff' }}>{countdown}</span>
+                Next unlock: <CountdownTimer style={{ fontFamily: "'Space Mono', monospace", color: '#82aaff' }} />
               </div>
             </div>
           )}
@@ -464,13 +445,7 @@ export default function LivePage() {
                 No problems match your filters.
               </div>
             )}
-            {/* NEW badge animation */}
-          <style>{`
-            @keyframes newBadgePulse {
-              0%, 100% { opacity: 1; box-shadow: 0 0 6px rgba(130,170,255,0.3); }
-              50% { opacity: 0.85; box-shadow: 0 0 12px rgba(130,170,255,0.5); }
-            }
-          `}</style>
+
         </div>
         </div>
       </div>
@@ -830,7 +805,7 @@ export default function LivePage() {
                         <span style={{ fontFamily: 'Hanken Grotesk,sans-serif', fontSize: '13px', color: '#988f85' }}>
                           Running test cases...
                         </span>
-                        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+
                       </div>
                     ) : runResult ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
@@ -931,7 +906,7 @@ export default function LivePage() {
               boxShadow: '0 24px 80px rgba(0,0,0,0.5)',
               animation: 'modalIn 0.3s ease-out',
             }}>
-              <style>{`@keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }`}</style>
+
 
               {/* Header */}
               <div style={{ textAlign: 'center', marginBottom: '24px' }}>

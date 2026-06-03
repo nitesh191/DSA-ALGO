@@ -135,7 +135,7 @@ export default function HeroSection() {
             Start Visualizing
           </a>
           <Link
-            href="/algorithms"
+            href="/live"
             className="hero-btn-secondary"
             style={{
               display: 'inline-flex',
@@ -154,7 +154,7 @@ export default function HeroSection() {
               transition: 'transform 0.2s, border-color 0.3s',
             }}
           >
-            Explore Algorithms
+            Explore DSA Problems
           </Link>
         </div>
       </div>

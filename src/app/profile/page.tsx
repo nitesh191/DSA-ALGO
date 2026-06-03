@@ -504,13 +504,11 @@ export default function ProfilePage() {
                         <div
                           key={i}
                           title={`${day.date}: ${day.count} submission${day.count !== 1 ? 's' : ''}`}
+                          className={day.count > 0 ? 'heatmap-cell-active' : undefined}
                           style={{
                             width: '11px', height: '11px', borderRadius: '2px',
                             background: bg,
-                            transition: 'background 0.2s ease',
                           }}
-                          onMouseEnter={e => { if (day.count > 0) e.currentTarget.style.outline = '1px solid rgba(74,222,128,0.5)' }}
-                          onMouseLeave={e => { e.currentTarget.style.outline = 'none' }}
                         />
                       )
                     })}

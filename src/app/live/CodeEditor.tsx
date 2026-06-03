@@ -1,5 +1,5 @@
 'use client'
-import { useState, useRef, useCallback, useEffect, KeyboardEvent } from 'react'
+import { useState, useRef, useCallback, useMemo, KeyboardEvent } from 'react'
 import { Language } from './questions'
 
 interface CodeEditorProps {
@@ -14,11 +14,18 @@ const LANG_LABELS: Record<Language, string> = { javascript: 'JavaScript', python
 
 export default function CodeEditor({ code, language, onChange, onRun, onSubmit }: CodeEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const lineNumbersRef = useRef<HTMLDivElement>(null)
+  const lineNumbersRef = useRef<HTMLPreElement>(null)
   const [isFocused, setIsFocused] = useState(false)
 
-  const lines = code.split('\n')
-  const lineCount = lines.length
+  // Compute line numbers as a single string — avoids creating N div elements per keystroke
+  const lineNumberText = useMemo(() => {
+    const lineCount = code.split('\n').length
+    const lines: string[] = []
+    for (let i = 1; i <= lineCount; i++) {
+      lines.push(String(i))
+    }
+    return lines.join('\n')
+  }, [code])
 
   // Sync scroll between textarea and line numbers
   const handleScroll = useCallback(() => {
@@ -28,7 +35,7 @@ export default function CodeEditor({ code, language, onChange, onRun, onSubmit }
   }, [])
 
   // Handle tab key for indentation
-  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleKeyDown = useCallback((e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Tab') {
       e.preventDefault()
       const textarea = textareaRef.current
@@ -54,15 +61,7 @@ export default function CodeEditor({ code, language, onChange, onRun, onSubmit }
       e.preventDefault()
       onSubmit()
     }
-  }
-
-  // Auto-resize
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto'
-      textareaRef.current.style.height = Math.max(textareaRef.current.scrollHeight, 400) + 'px'
-    }
-  }, [code])
+  }, [code, onChange, onRun, onSubmit])
 
   return (
     <div style={{
@@ -116,33 +115,26 @@ export default function CodeEditor({ code, language, onChange, onRun, onSubmit }
         position: 'relative',
         minHeight: '300px',
       }}>
-        {/* Line Numbers */}
-        <div
+        {/* Line Numbers — uses a single <pre> instead of N individual <div> elements */}
+        <pre
           ref={lineNumbersRef}
           style={{
-            padding: '16px 0',
+            padding: '16px 12px 16px 8px',
             minWidth: '48px',
             textAlign: 'right',
             userSelect: 'none',
             overflow: 'hidden',
             borderRight: '1px solid rgba(243,223,192,0.04)',
             background: 'rgba(12,14,18,0.8)',
+            fontFamily: "'Space Mono', monospace",
+            fontSize: '13px',
+            lineHeight: '22px',
+            color: '#4c463d',
+            margin: 0,
           }}
         >
-          {Array.from({ length: lineCount }, (_, i) => (
-            <div key={i} style={{
-              paddingRight: '12px',
-              paddingLeft: '8px',
-              fontFamily: "'Space Mono', monospace",
-              fontSize: '13px',
-              lineHeight: '22px',
-              color: '#4c463d',
-              height: '22px',
-            }}>
-              {i + 1}
-            </div>
-          ))}
-        </div>
+          {lineNumberText}
+        </pre>
 
         {/* Textarea */}
         <textarea
@@ -179,3 +171,4 @@ export default function CodeEditor({ code, language, onChange, onRun, onSubmit }
     </div>
   )
 }
+
