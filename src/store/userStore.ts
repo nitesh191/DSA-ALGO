@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { CODING_QUESTIONS } from '@/app/live/questions'
+import { getUnlockedQuestions } from '@/app/live/questionScheduler'
 import type { Difficulty } from '@/app/live/questions'
 
 // ─── Types ───────────────────────────────────────────────
@@ -171,7 +171,7 @@ export const useUserStore = create<UserState>((set, get) => ({
     const solvedIds = get().getSolvedIds()
     const topicMap = new Map<string, { solved: number; total: number }>()
 
-    for (const q of CODING_QUESTIONS) {
+    for (const q of getUnlockedQuestions()) {
       for (const topic of q.topics) {
         if (!topicMap.has(topic)) topicMap.set(topic, { solved: 0, total: 0 })
         const entry = topicMap.get(topic)!

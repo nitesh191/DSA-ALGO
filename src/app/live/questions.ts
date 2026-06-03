@@ -39,7 +39,7 @@ export function getDailyChallengeIndex(questions: CodingQuestion[]): number {
   return daysSinceStart % questions.length
 }
 
-export const CODING_QUESTIONS: CodingQuestion[] = [
+export const BASE_QUESTIONS: CodingQuestion[] = [
   // ─── 1. Two Sum ────────────────────────────────────────
   {
     id: 1,
@@ -1059,5 +1059,12 @@ public:
   },
 ]
 
-export const ALL_TOPICS = ['All', 'Arrays', 'Strings', 'DP', 'Linked Lists', 'Two Pointer', 'Sorting', 'Stack', 'Math', 'Binary Search', 'Greedy', 'Hash Map', 'Design'] as const
+export const ALL_TOPICS = ['All', 'Arrays', 'Strings', 'DP', 'Linked Lists', 'Two Pointer', 'Sorting', 'Stack', 'Math', 'Binary Search', 'Greedy', 'Hash Map', 'Design', 'Bit Manipulation', 'Backtracking', 'Binary Tree', 'DFS', 'BFS', 'Graphs', 'Recursion', 'Divide and Conquer', 'Sliding Window'] as const
 export type Topic = typeof ALL_TOPICS[number]
+
+/**
+ * @deprecated Use getUnlockedQuestions() from questionScheduler.ts instead.
+ * This alias exists for backward compatibility.
+ */
+export const CODING_QUESTIONS = BASE_QUESTIONS
+

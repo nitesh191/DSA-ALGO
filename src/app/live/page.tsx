@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { CODING_QUESTIONS, ALL_TOPICS, getDailyChallengeIndex } from './questions'
+import { ALL_TOPICS, getDailyChallengeIndex } from './questions'
+import { getUnlockedQuestions, isNewToday, getLatestUnlockedProblem, isPoolExhausted, getRemainingReserveCount } from './questionScheduler'
 import type { CodingQuestion, Language, Difficulty, Topic } from './questions'
 import { runTests } from './testRunner'
 import type { RunResult } from './testRunner'
@@ -51,9 +52,26 @@ export default function LivePage() {
   const [showSubmitModal, setShowSubmitModal] = useState(false)
   const [submitResult, setSubmitResult] = useState<RunResult | null>(null)
 
+  // Dynamic question list from scheduler (auto-expands daily)
+  const [refreshKey, setRefreshKey] = useState(0)
+  const allQuestions = useMemo(() => getUnlockedQuestions(), [refreshKey])
+  const latestNewProblem = useMemo(() => getLatestUnlockedProblem(), [refreshKey])
+
+  // Midnight auto-refresh: when midnight crosses, refresh the question list
+  useEffect(() => {
+    const now = new Date()
+    const midnight = new Date(now)
+    midnight.setHours(24, 0, 0, 0)
+    const msUntilMidnight = midnight.getTime() - now.getTime()
+    const timer = setTimeout(() => {
+      setRefreshKey(k => k + 1) // triggers re-computation of allQuestions
+    }, msUntilMidnight + 500) // +500ms buffer to ensure we're past midnight
+    return () => clearTimeout(timer)
+  }, [refreshKey])
+
   // Daily challenge
-  const dailyIndex = useMemo(() => getDailyChallengeIndex(CODING_QUESTIONS), [])
-  const dailyChallenge = CODING_QUESTIONS[dailyIndex]
+  const dailyIndex = useMemo(() => getDailyChallengeIndex(allQuestions), [allQuestions])
+  const dailyChallenge = allQuestions[dailyIndex]
 
   // Countdown to midnight
   const [countdown, setCountdown] = useState('')
@@ -75,13 +93,13 @@ export default function LivePage() {
 
   // Filter questions
   const filtered = useMemo(() => {
-    return CODING_QUESTIONS.filter(q => {
+    return allQuestions.filter(q => {
       if (topicFilter !== 'All' && !q.topics.includes(topicFilter)) return false
       if (diffFilter !== 'All' && q.difficulty !== diffFilter) return false
       if (searchQuery && !q.title.toLowerCase().includes(searchQuery.toLowerCase())) return false
       return true
     })
-  }, [topicFilter, diffFilter, searchQuery])
+  }, [topicFilter, diffFilter, searchQuery, allQuestions])
 
   // Open a problem
   const openProblem = useCallback((q: CodingQuestion) => {
@@ -199,7 +217,7 @@ export default function LivePage() {
                 { icon: 'check_circle', label: 'Solved', value: solvedIds.size, color: '#4ade80' },
                 { icon: 'stars', label: 'Rating', value: mounted ? userRating : 0, color: '#f3dfc0' },
                 { icon: 'local_fire_department', label: 'Streak', value: mounted ? userStreak : 0, color: '#f87171' },
-                { icon: 'percent', label: 'Progress', value: `${Math.round((solvedIds.size / CODING_QUESTIONS.length) * 100)}%`, color: '#82aaff' },
+                { icon: 'percent', label: 'Progress', value: `${Math.round((solvedIds.size / allQuestions.length) * 100)}%`, color: '#82aaff' },
               ].map(s => (
                 <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <span className="material-symbols-outlined" style={{ fontSize: '20px', color: s.color }}>{s.icon}</span>
@@ -334,6 +352,30 @@ export default function LivePage() {
             ))}
           </div>
 
+          {/* New Problem Unlock Banner */}
+          {latestNewProblem && !isPoolExhausted() && (
+            <div style={{
+              background: 'linear-gradient(135deg, rgba(130,170,255,0.06) 0%, rgba(74,222,128,0.04) 100%)',
+              border: '1px solid rgba(130,170,255,0.12)',
+              borderRadius: '12px',
+              padding: '14px 20px',
+              marginBottom: '20px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span className="material-symbols-outlined" style={{ fontSize: '18px', color: '#82aaff' }}>auto_awesome</span>
+                <span style={{ fontFamily: 'Hanken Grotesk,sans-serif', fontSize: '12px', color: '#cfc5b9' }}>
+                  <strong style={{ color: '#82aaff' }}>New problem added today!</strong> — {getRemainingReserveCount()} more problems queued for future days
+                </span>
+              </div>
+              <div style={{ fontFamily: 'Hanken Grotesk,sans-serif', fontSize: '11px', color: '#7a756e' }}>
+                Next unlock: <span style={{ fontFamily: "'Space Mono', monospace", color: '#82aaff' }}>{countdown}</span>
+              </div>
+            </div>
+          )}
+
           {/* Problem Table */}
           <div style={{
             background: 'rgba(22,24,28,0.5)',
@@ -388,8 +430,17 @@ export default function LivePage() {
                       : q.id
                     }
                   </span>
-                  <span style={{ fontFamily: 'Sora,sans-serif', fontSize: '14px', fontWeight: 500, color: '#e2e2e8' }}>
+                  <span style={{ fontFamily: 'Sora,sans-serif', fontSize: '14px', fontWeight: 500, color: '#e2e2e8', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     {q.title}
+                    {isNewToday(q.id) && (
+                      <span style={{
+                        fontFamily: 'Hanken Grotesk,sans-serif', fontSize: '9px', fontWeight: 700,
+                        color: '#111317', padding: '2px 6px', borderRadius: '4px',
+                        background: 'linear-gradient(135deg, #82aaff, #60a5fa)',
+                        letterSpacing: '0.05em', textTransform: 'uppercase',
+                        animation: 'newBadgePulse 2s ease-in-out infinite',
+                      }}>NEW</span>
+                    )}
                   </span>
                   <span style={{
                     fontFamily: 'Hanken Grotesk,sans-serif', fontSize: '11px', fontWeight: 600,
@@ -413,7 +464,14 @@ export default function LivePage() {
                 No problems match your filters.
               </div>
             )}
-          </div>
+            {/* NEW badge animation */}
+          <style>{`
+            @keyframes newBadgePulse {
+              0%, 100% { opacity: 1; box-shadow: 0 0 6px rgba(130,170,255,0.3); }
+              50% { opacity: 0.85; box-shadow: 0 0 12px rgba(130,170,255,0.5); }
+            }
+          `}</style>
+        </div>
         </div>
       </div>
     )
@@ -948,7 +1006,7 @@ export default function LivePage() {
                 <button onClick={() => {
                   setShowSubmitModal(false)
                   // Go to next unsolved problem
-                  const nextUnsolved = CODING_QUESTIONS.find(q => !solvedIds.has(q.id) && q.id !== problem.id)
+                  const nextUnsolved = allQuestions.find(q => !solvedIds.has(q.id) && q.id !== problem.id)
                   if (nextUnsolved) openProblem(nextUnsolved)
                   else backToList()
                 }} style={{

@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
 import { useUserStore } from '@/store/userStore'
-import { CODING_QUESTIONS } from '@/app/live/questions'
+import { getUnlockedQuestions } from '@/app/live/questionScheduler'
 import type { Difficulty } from '@/app/live/questions'
 
 const DIFF_CFG: Record<Difficulty, { color: string; bg: string }> = {
@@ -59,10 +59,11 @@ export default function ProfilePage() {
   const nextThreshold = useMemo(() => mounted ? getNextTierThreshold() : 200, [mounted, getNextTierThreshold, rating])
   const topicStats = useMemo(() => mounted ? getTopicStats() : [], [mounted, getTopicStats, solvedMap])
 
-  const totalEasy = CODING_QUESTIONS.filter(q => q.difficulty === 'Easy').length
-  const totalMedium = CODING_QUESTIONS.filter(q => q.difficulty === 'Medium').length
-  const totalHard = CODING_QUESTIONS.filter(q => q.difficulty === 'Hard').length
-  const totalQuestions = CODING_QUESTIONS.length
+  const allQuestions = useMemo(() => getUnlockedQuestions(), [])
+  const totalEasy = allQuestions.filter(q => q.difficulty === 'Easy').length
+  const totalMedium = allQuestions.filter(q => q.difficulty === 'Medium').length
+  const totalHard = allQuestions.filter(q => q.difficulty === 'Hard').length
+  const totalQuestions = allQuestions.length
 
   // Heatmap: generate 365 days
   const heatmapDays = useMemo(() => {
