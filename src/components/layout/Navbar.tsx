@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { href: '/docs', label: 'Docs', matchPrefix: '/docs' },
   { href: '/community', label: 'Community', matchPrefix: '/community' },
   { href: '/live', label: 'Live', matchPrefix: '/live' },
+  { href: '/profile', label: 'Profile', matchPrefix: '/profile' },
 ]
 
 export default function Navbar() {
@@ -105,8 +106,46 @@ export default function Navbar() {
         })}
       </div>
 
-      {/* Right: Button + GitHub */}
+      {/* Right: Button + GitHub + Profile */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexShrink: 0 }}>
+
+        {/* Profile Avatar */}
+        <Link
+          href="/profile"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '34px',
+            height: '34px',
+            borderRadius: '50%',
+            background: 'linear-gradient(135deg, rgba(243,223,192,0.12), rgba(215,196,166,0.06))',
+            border: `1px solid ${pathname.startsWith('/profile') ? 'rgba(243,223,192,0.3)' : 'rgba(243,223,192,0.1)'}`,
+            color: pathname.startsWith('/profile') ? '#f3dfc0' : '#d7c4a6',
+            textDecoration: 'none',
+            transition: 'all 0.25s ease',
+            fontFamily: 'Sora, sans-serif',
+            fontSize: '13px',
+            fontWeight: 600,
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = '#f3dfc0';
+            e.currentTarget.style.color = '#1a1c20';
+            e.currentTarget.style.borderColor = '#f3dfc0';
+            e.currentTarget.style.transform = 'translateY(-2px)';
+            e.currentTarget.style.boxShadow = '0 4px 20px rgba(243, 223, 192, 0.4)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = 'linear-gradient(135deg, rgba(243,223,192,0.12), rgba(215,196,166,0.06))';
+            e.currentTarget.style.color = pathname.startsWith('/profile') ? '#f3dfc0' : '#d7c4a6';
+            e.currentTarget.style.borderColor = pathname.startsWith('/profile') ? 'rgba(243,223,192,0.3)' : 'rgba(243,223,192,0.1)';
+            e.currentTarget.style.transform = 'translateY(0)';
+            e.currentTarget.style.boxShadow = 'none';
+          }}
+          title="Your Profile"
+        >
+          <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>person</span>
+        </Link>
         
         <a
           href="https://github.com/NITESH-DANGI/DSA_ALGO"
