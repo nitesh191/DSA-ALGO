@@ -51,13 +51,29 @@ export interface TreeNode {
   y?: number
 }
 
-export type Step = SortStep | GraphStep | TreeStep
+// A single step in a sliding window / two pointers visualization
+export interface WindowStep {
+  type: 'window'
+  array: (number | string)[]         // the array or string characters
+  windowStart: number                // left pointer index
+  windowEnd: number                  // right pointer index
+  activeIndex: number | null         // currently processing index
+  highlightIndices: number[]         // special highlighted cells (e.g. found match)
+  pointerLabels: Record<number, string>  // e.g. {0: 'L', 5: 'R'}
+  windowValue: string                // current window value display (e.g. "sum = 9")
+  bestValue: string                  // best result so far
+  highlightLines: number[]
+  explanation: string
+  comparisons: number
+}
+
+export type Step = SortStep | GraphStep | TreeStep | WindowStep
 
 // Metadata for each algorithm
 export interface AlgoMeta {
   id: string                    // e.g. 'bubble-sort'
   name: string                  // e.g. 'Bubble Sort'
-  category: 'sorting' | 'searching' | 'graph' | 'tree'
+  category: 'sorting' | 'searching' | 'graph' | 'tree' | 'technique'
   difficulty: 'easy' | 'medium' | 'hard'
   description: string
   complexity: {

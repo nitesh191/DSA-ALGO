@@ -7,6 +7,7 @@ const CATEGORY_ICONS: Record<string, string> = {
   searching: 'search',
   graph: 'hub',
   tree: 'account_tree',
+  technique: 'tune',
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -14,6 +15,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   searching: 'Searching',
   graph: 'Graphs',
   tree: 'Trees',
+  technique: 'Techniques',
 }
 
 const CATEGORY_LINKS: Record<string, string> = {
@@ -21,6 +23,7 @@ const CATEGORY_LINKS: Record<string, string> = {
   searching: '/visualize/binary-search',
   graph: '/visualize/bfs',
   tree: '/visualize/bst-insert',
+  technique: '/visualize/max-sum-subarray',
 }
 
 interface SidebarProps {

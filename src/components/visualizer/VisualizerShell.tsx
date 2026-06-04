@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react'
 import { useVisualizerStore } from '@/store/visualizerStore'
 import { usePlayback } from '@/hooks/usePlayback'
 import { useAudio } from '@/hooks/useAudio'
-import { AlgoMeta, SortStep, GraphStep, TreeStep } from '@/engine/types'
+import { AlgoMeta, SortStep, GraphStep, TreeStep, WindowStep } from '@/engine/types'
 import SortingCanvas from '@/components/canvas/SortingCanvas'
 import GraphCanvas from '@/components/canvas/GraphCanvas'
 import TreeCanvas from '@/components/canvas/TreeCanvas'
+import WindowCanvas from '@/components/canvas/WindowCanvas'
 import CodePanel from '@/components/code/CodePanel'
 import ControlBar from '@/components/visualizer/ControlBar'
 import ComplexityCard from '@/components/visualizer/ComplexityCard'
@@ -124,6 +125,7 @@ export default function VisualizerShell({ algo }: VisualizerShellProps) {
             {currentStep?.type === 'sort' && <SortingCanvas step={currentStep as SortStep} />}
             {currentStep?.type === 'graph' && <GraphCanvas step={currentStep as GraphStep} graphData={graphData} />}
             {currentStep?.type === 'tree' && <TreeCanvas step={currentStep as TreeStep} />}
+            {currentStep?.type === 'window' && <WindowCanvas step={currentStep as WindowStep} />}
             {!currentStep && (
               <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#988f85' }}>
                 <p style={{ fontFamily: 'var(--font-space-mono), monospace', fontSize: '13px' }}>Loading…</p>

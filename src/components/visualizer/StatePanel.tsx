@@ -1,5 +1,5 @@
 'use client'
-import { SortStep, GraphStep, TreeStep, Step } from '@/engine/types'
+import { SortStep, GraphStep, TreeStep, WindowStep, Step } from '@/engine/types'
 
 interface StatePanelProps {
   step: Step | null
@@ -30,6 +30,14 @@ export default function StatePanel({ step }: StatePanelProps) {
     if (t.activeNode) entries.push({ key: 'node', value: t.activeNode })
     if (t.path.length > 0) entries.push({ key: 'path', value: `[${t.path.join(' → ')}]` })
     entries.push({ key: 'visited', value: String(t.visitedNodes.length) })
+  }
+  if (step.type === 'window') {
+    const w = step as WindowStep
+    if (w.windowStart >= 0) entries.push({ key: 'left', value: String(w.windowStart) })
+    if (w.windowEnd >= 0) entries.push({ key: 'right', value: String(w.windowEnd) })
+    if (w.windowValue) entries.push({ key: 'current', value: w.windowValue })
+    if (w.bestValue) entries.push({ key: 'best', value: w.bestValue })
+    entries.push({ key: 'comparisons', value: String(w.comparisons) })
   }
 
   if (entries.length === 0) return null

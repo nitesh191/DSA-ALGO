@@ -68,4 +68,6 @@ export const CATEGORY_LABELS = {
   searching: 'Searching',
   graph: 'Graph',
   tree: 'Tree',
+  technique: 'Technique',
 } as const
+

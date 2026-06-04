@@ -13,6 +13,11 @@ import { dijkstraMeta } from './graphs/dijkstra'
 import { bstInsertMeta } from './trees/bstInsert'
 import { bstSearchMeta } from './trees/bstSearch'
 import { treeTraversalMeta } from './trees/treeTraversal'
+import { maxSumSubarrayMeta } from './technique/maxSumSubarray'
+import { longestSubstringMeta } from './technique/longestSubstringNoRepeat'
+import { minWindowSubstringMeta } from './technique/minWindowSubstring'
+import { twoSumSortedMeta } from './technique/twoSumSorted'
+import { containerWithMostWaterMeta } from './technique/containerWithMostWater'
 
 export const REGISTRY: Record<string, AlgoMeta> = {
   [bubbleSortMeta.id]: bubbleSortMeta,
@@ -29,6 +34,12 @@ export const REGISTRY: Record<string, AlgoMeta> = {
   [bstInsertMeta.id]: bstInsertMeta,
   [bstSearchMeta.id]: bstSearchMeta,
   [treeTraversalMeta.id]: treeTraversalMeta,
+  [maxSumSubarrayMeta.id]: maxSumSubarrayMeta,
+  [longestSubstringMeta.id]: longestSubstringMeta,
+  [minWindowSubstringMeta.id]: minWindowSubstringMeta,
+  [twoSumSortedMeta.id]: twoSumSortedMeta,
+  [containerWithMostWaterMeta.id]: containerWithMostWaterMeta,
 }
 
-export const CATEGORIES = ['sorting', 'searching', 'graph', 'tree'] as const
+export const CATEGORIES = ['sorting', 'searching', 'graph', 'tree', 'technique'] as const
+

@@ -13,6 +13,7 @@ const CATEGORY_ICONS: Record<string, string> = {
   searching: 'search',
   graph: 'hub',
   tree: 'account_tree',
+  technique: 'tune',
 }
 
 export default function CategoryFilter({ selected, onSelect }: CategoryFilterProps) {
