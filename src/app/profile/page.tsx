@@ -67,6 +67,13 @@ export default function ProfilePage() {
 
   // Heatmap: generate 365 days
   const heatmapDays = useMemo(() => {
+    const toLocalDateStr = (d: Date) => {
+      const year = d.getFullYear()
+      const month = String(d.getMonth() + 1).padStart(2, '0')
+      const day = String(d.getDate()).padStart(2, '0')
+      return `${year}-${month}-${day}`
+    }
+
     const days: { date: string; count: number; dayOfWeek: number; weekIndex: number }[] = []
     const today = new Date()
     // Find the Sunday that starts the last complete week + current partial week
@@ -81,7 +88,7 @@ export default function ProfilePage() {
     const current = new Date(startDate)
     let weekIdx = 0
     while (current <= today) {
-      const dateStr = current.toISOString().split('T')[0]
+      const dateStr = toLocalDateStr(current)
       const count = (mounted && heatmap[dateStr]) || 0
       days.push({
         date: dateStr,
@@ -479,7 +486,7 @@ export default function ProfilePage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1px', marginRight: '4px', width: '24px', flexShrink: 0 }}>
                   {['', 'Mon', '', 'Wed', '', 'Fri', ''].map((d, i) => (
                     <div key={i} style={{
-                      height: '11px', display: 'flex', alignItems: 'center',
+                      height: `calc((100% - 6px) / 7)`, display: 'flex', alignItems: 'center',
                       fontFamily: 'Hanken Grotesk, sans-serif', fontSize: '8px', color: '#4c463d',
                     }}>{d}</div>
                   ))}
@@ -489,16 +496,18 @@ export default function ProfilePage() {
                 <div style={{ flex: 1, overflow: 'hidden' }}>
                   <div style={{
                     display: 'grid',
-                    gridTemplateRows: 'repeat(7, 11px)',
+                    gridTemplateRows: 'repeat(7, 1fr)',
                     gridAutoFlow: 'column',
-                    gridAutoColumns: '11px',
+                    gridAutoColumns: `calc((100% - ${(totalWeeks - 1) * 2}px) / ${totalWeeks})`,
                     gap: '2px',
+                    aspectRatio: `${totalWeeks} / 7`,
                   }}>
                     {heatmapDays.map((day, i) => {
-                      let bg = 'rgba(243,223,192,0.04)'
-                      if (day.count === 1) bg = 'rgba(74,222,128,0.25)'
-                      else if (day.count === 2) bg = 'rgba(74,222,128,0.45)'
-                      else if (day.count >= 3) bg = 'rgba(74,222,128,0.7)'
+                      let bg = 'rgba(255,255,255,0.04)'
+                      if (day.count === 1) bg = '#0e4429'
+                      else if (day.count === 2) bg = '#006d32'
+                      else if (day.count === 3) bg = '#26a641'
+                      else if (day.count >= 4) bg = '#39d353'
 
                       return (
                         <div
@@ -506,8 +515,9 @@ export default function ProfilePage() {
                           title={`${day.date}: ${day.count} submission${day.count !== 1 ? 's' : ''}`}
                           className={day.count > 0 ? 'heatmap-cell-active' : undefined}
                           style={{
-                            width: '11px', height: '11px', borderRadius: '2px',
+                            borderRadius: '2px',
                             background: bg,
+                            minHeight: 0,
                           }}
                         />
                       )
@@ -520,10 +530,11 @@ export default function ProfilePage() {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px', marginTop: '10px' }}>
                 <span style={{ fontFamily: 'Hanken Grotesk, sans-serif', fontSize: '9px', color: '#4c463d', marginRight: '4px' }}>Less</span>
                 {[
-                  'rgba(243,223,192,0.04)',
-                  'rgba(74,222,128,0.25)',
-                  'rgba(74,222,128,0.45)',
-                  'rgba(74,222,128,0.7)',
+                  'rgba(255,255,255,0.04)',
+                  '#0e4429',
+                  '#006d32',
+                  '#26a641',
+                  '#39d353',
                 ].map((c, i) => (
                   <div key={i} style={{ width: '11px', height: '11px', borderRadius: '2px', background: c }} />
                 ))}

@@ -395,14 +395,15 @@ export default function LivePage() {
                     cursor: 'pointer',
                     transition: 'all 0.2s ease',
                     borderBottom: i < filtered.length - 1 ? '1px solid rgba(243,223,192,0.03)' : 'none',
-                    background: isSolved ? 'rgba(74,222,128,0.03)' : 'transparent',
+                    background: isSolved ? 'rgba(74,222,128,0.06)' : 'transparent',
+                    borderLeft: isSolved ? '3px solid #4ade80' : '3px solid transparent',
                     alignItems: 'center',
                   }}
                   onMouseEnter={e => {
-                    e.currentTarget.style.background = isSolved ? 'rgba(74,222,128,0.06)' : 'rgba(243,223,192,0.03)'
+                    e.currentTarget.style.background = isSolved ? 'rgba(74,222,128,0.1)' : 'rgba(243,223,192,0.03)'
                   }}
                   onMouseLeave={e => {
-                    e.currentTarget.style.background = isSolved ? 'rgba(74,222,128,0.03)' : 'transparent'
+                    e.currentTarget.style.background = isSolved ? 'rgba(74,222,128,0.06)' : 'transparent'
                   }}
                 >
                   <span style={{ fontFamily: 'Sora,sans-serif', fontSize: '13px', color: '#7a756e' }}>

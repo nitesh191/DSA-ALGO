@@ -40,7 +40,11 @@ const TIER_THRESHOLDS: { tier: RatingTier; min: number }[] = [
 // ─── Helpers ─────────────────────────────────────────────
 
 function todayStr(): string {
-  return new Date().toISOString().split('T')[0]
+  const d = new Date()
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
 function getTier(rating: number): RatingTier {
@@ -211,7 +215,10 @@ export const useUserStore = create<UserState>((set, get) => ({
       let newStreak = state.currentStreak
       const yesterday = new Date()
       yesterday.setDate(yesterday.getDate() - 1)
-      const yesterdayStr = yesterday.toISOString().split('T')[0]
+      const yYear = yesterday.getFullYear()
+      const yMonth = String(yesterday.getMonth() + 1).padStart(2, '0')
+      const yDay = String(yesterday.getDate()).padStart(2, '0')
+      const yesterdayStr = `${yYear}-${yMonth}-${yDay}`
 
       if (state.lastSolveDate === today) {
         // Already solved today, streak stays
@@ -225,28 +232,14 @@ export const useUserStore = create<UserState>((set, get) => ({
 
       const newMaxStreak = Math.max(state.maxStreak, newStreak)
 
-      // Heatmap
-      const newHeatmap = { ...state.heatmap }
-      newHeatmap[today] = (newHeatmap[today] || 0) + 1
-
-      // Submission
-      const newSubmission: Submission = {
-        questionId,
-        title,
-        difficulty,
-        language,
-        passed: true,
-        timestamp: new Date().toISOString(),
-      }
-
+      // Note: heatmap and submissions are handled by recordSubmission
+      // to avoid double-counting when both are called together
       const newState = {
         solvedMap: newSolvedMap,
         rating: newRating,
         currentStreak: newStreak,
         maxStreak: newMaxStreak,
         lastSolveDate: today,
-        heatmap: newHeatmap,
-        submissions: [newSubmission, ...state.submissions].slice(0, 100), // Keep last 100
       }
 
       // Persist
