@@ -9,6 +9,7 @@ const NAV_LINKS = [
   { href: '/docs', label: 'Docs', matchPrefix: '/docs' },
   { href: '/community', label: 'Community', matchPrefix: '/community' },
   { href: '/live', label: 'Live', matchPrefix: '/live' },
+  { href: '/real-world', label: 'Real World', matchPrefix: '/real-world' },
   { href: '/profile', label: 'Profile', matchPrefix: '/profile' },
 ]
 
