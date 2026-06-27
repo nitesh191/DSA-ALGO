@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { SignUpButton, Show, UserButton } from '@clerk/nextjs'
 
 const NAV_LINKS = [
   { href: '/algorithms', label: 'Explore', matchPrefix: '/algorithms' },
@@ -107,46 +108,60 @@ export default function Navbar() {
         })}
       </div>
 
-      {/* Right: Button + GitHub + Profile */}
+      {/* Right: Button + GitHub + Auth */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexShrink: 0 }}>
 
-        {/* Profile Avatar */}
-        <Link
-          href="/profile"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '34px',
-            height: '34px',
-            borderRadius: '50%',
-            background: 'linear-gradient(135deg, rgba(243,223,192,0.12), rgba(215,196,166,0.06))',
-            border: `1px solid ${pathname.startsWith('/profile') ? 'rgba(243,223,192,0.3)' : 'rgba(243,223,192,0.1)'}`,
-            color: pathname.startsWith('/profile') ? '#f3dfc0' : '#d7c4a6',
-            textDecoration: 'none',
-            transition: 'all 0.25s ease',
-            fontFamily: 'Sora, sans-serif',
-            fontSize: '13px',
-            fontWeight: 600,
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = '#f3dfc0';
-            e.currentTarget.style.color = '#1a1c20';
-            e.currentTarget.style.borderColor = '#f3dfc0';
-            e.currentTarget.style.transform = 'translateY(-2px)';
-            e.currentTarget.style.boxShadow = '0 4px 20px rgba(243, 223, 192, 0.4)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = 'linear-gradient(135deg, rgba(243,223,192,0.12), rgba(215,196,166,0.06))';
-            e.currentTarget.style.color = pathname.startsWith('/profile') ? '#f3dfc0' : '#d7c4a6';
-            e.currentTarget.style.borderColor = pathname.startsWith('/profile') ? 'rgba(243,223,192,0.3)' : 'rgba(243,223,192,0.1)';
-            e.currentTarget.style.transform = 'translateY(0)';
-            e.currentTarget.style.boxShadow = 'none';
-          }}
-          title="Your Profile"
-        >
-          <span className="material-symbols-outlined" style={{ fontSize: '18px' }}>person</span>
-        </Link>
+        {/* Clerk Auth Controls */}
+        <Show when="signed-out">
+          <SignUpButton>
+            <button
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '8px 22px',
+                borderRadius: '9999px',
+                background: 'linear-gradient(135deg, rgba(243,223,192,0.15), rgba(215,196,166,0.10))',
+                border: '1px solid rgba(243,223,192,0.25)',
+                color: '#f3dfc0',
+                fontFamily: 'Sora, sans-serif',
+                fontSize: '13px',
+                fontWeight: 500,
+                cursor: 'pointer',
+                transition: 'all 0.25s ease',
+                letterSpacing: '0.02em',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = '#f3dfc0';
+                e.currentTarget.style.color = '#1a1c20';
+                e.currentTarget.style.borderColor = '#f3dfc0';
+                e.currentTarget.style.transform = 'translateY(-1px)';
+                e.currentTarget.style.boxShadow = '0 4px 20px rgba(243, 223, 192, 0.3)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'linear-gradient(135deg, rgba(243,223,192,0.15), rgba(215,196,166,0.10))';
+                e.currentTarget.style.color = '#f3dfc0';
+                e.currentTarget.style.borderColor = 'rgba(243,223,192,0.25)';
+                e.currentTarget.style.transform = 'translateY(0)';
+                e.currentTarget.style.boxShadow = 'none';
+              }}
+            >
+              Get Started
+            </button>
+          </SignUpButton>
+        </Show>
+        <Show when="signed-in">
+          <UserButton
+            appearance={{
+              elements: {
+                avatarBox: {
+                  width: '34px',
+                  height: '34px',
+                },
+              },
+            }}
+          />
+        </Show>
         
         <a
           href="https://github.com/NITESH-DANGI/DSA_ALGO"

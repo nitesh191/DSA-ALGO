@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { supabase } from '@/lib/supabase'
 import { getUnlockedQuestions } from '@/app/live/questionScheduler'
 import type { Difficulty } from '@/app/live/questions'
 
@@ -64,6 +65,11 @@ function getNextTierThreshold(rating: number): number {
 // ─── Store Interface ─────────────────────────────────────
 
 interface UserState {
+  // Auth
+  clerkUserId: string | null
+  isLoading: boolean
+  isSynced: boolean
+
   // Profile
   displayName: string
   joinedAt: string
@@ -96,12 +102,14 @@ interface UserState {
   getTopicStats: () => { topic: string; solved: number; total: number }[]
 
   // ─── Actions ───────────────────────────────────────────
+  setClerkUserId: (userId: string | null) => void
+  loadFromSupabase: (userId: string) => Promise<void>
   recordSolve: (questionId: number, difficulty: Difficulty, language: string, title: string) => void
   recordSubmission: (questionId: number, title: string, difficulty: Difficulty, language: string, passed: boolean) => void
   updateDisplayName: (name: string) => void
 }
 
-// ─── localStorage persistence helpers ────────────────────
+// ─── localStorage persistence helpers (fallback) ────────
 
 const STORAGE_KEY = 'algoflow-user-profile'
 
@@ -139,11 +147,70 @@ function saveState(state: UserState) {
   }
 }
 
+// ─── Supabase sync helpers ───────────────────────────────
+
+async function upsertProfile(userId: string, data: {
+  display_name: string
+  rating: number
+  current_streak: number
+  max_streak: number
+  last_solve_date: string
+}) {
+  await supabase
+    .from('profiles')
+    .upsert({
+      clerk_user_id: userId,
+      ...data,
+    }, { onConflict: 'clerk_user_id' })
+}
+
+async function insertSolvedProblem(userId: string, entry: SolvedEntry) {
+  await supabase
+    .from('solved_problems')
+    .upsert({
+      clerk_user_id: userId,
+      question_id: entry.questionId,
+      difficulty: entry.difficulty,
+      language: entry.language,
+      title: entry.title,
+      solved_at: entry.solvedAt,
+    }, { onConflict: 'clerk_user_id,question_id' })
+}
+
+async function insertSubmission(userId: string, sub: Submission) {
+  await supabase
+    .from('submissions')
+    .insert({
+      clerk_user_id: userId,
+      question_id: sub.questionId,
+      title: sub.title,
+      difficulty: sub.difficulty,
+      language: sub.language,
+      passed: sub.passed,
+      submitted_at: sub.timestamp,
+    })
+}
+
+async function upsertHeatmap(userId: string, date: string, count: number) {
+  await supabase
+    .from('heatmap_data')
+    .upsert({
+      clerk_user_id: userId,
+      date,
+      count,
+    }, { onConflict: 'clerk_user_id,date' })
+}
+
 // ─── Store ───────────────────────────────────────────────
 
 const saved = loadState()
 
 export const useUserStore = create<UserState>((set, get) => ({
+  // Auth
+  clerkUserId: null,
+  isLoading: false,
+  isSynced: false,
+
   // Defaults merged with saved
   displayName: (saved.displayName as string) || 'Coder',
   joinedAt: (saved.joinedAt as string) || new Date().toISOString(),
@@ -187,6 +254,162 @@ export const useUserStore = create<UserState>((set, get) => ({
     return Array.from(topicMap.entries())
       .map(([topic, stats]) => ({ topic, ...stats }))
       .sort((a, b) => b.total - a.total)
+  },
+
+  // ─── Auth Actions ──────────────────────────────────────
+
+  setClerkUserId: (userId) => {
+    set({ clerkUserId: userId })
+    if (userId) {
+      get().loadFromSupabase(userId)
+    } else {
+      // User signed out — reset to localStorage state
+      const local = loadState()
+      set({
+        isSynced: false,
+        displayName: (local.displayName as string) || 'Coder',
+        joinedAt: (local.joinedAt as string) || new Date().toISOString(),
+        solvedMap: (local.solvedMap as Record<number, SolvedEntry>) || {},
+        rating: (local.rating as number) || 0,
+        currentStreak: (local.currentStreak as number) || 0,
+        maxStreak: (local.maxStreak as number) || 0,
+        lastSolveDate: (local.lastSolveDate as string) || '',
+        heatmap: (local.heatmap as Record<string, number>) || {},
+        submissions: (local.submissions as Submission[]) || [],
+      })
+    }
+  },
+
+  loadFromSupabase: async (userId) => {
+    set({ isLoading: true })
+
+    try {
+      // 1. Load or create profile
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('clerk_user_id', userId)
+        .single()
+
+      if (profile) {
+        // Existing user — load from DB
+        // 2. Load solved problems
+        const { data: solvedRows } = await supabase
+          .from('solved_problems')
+          .select('*')
+          .eq('clerk_user_id', userId)
+
+        const solvedMap: Record<number, SolvedEntry> = {}
+        if (solvedRows) {
+          for (const row of solvedRows) {
+            solvedMap[row.question_id] = {
+              questionId: row.question_id,
+              difficulty: row.difficulty as Difficulty,
+              language: row.language,
+              solvedAt: row.solved_at,
+              title: row.title,
+            }
+          }
+        }
+
+        // 3. Load submissions (last 100)
+        const { data: subRows } = await supabase
+          .from('submissions')
+          .select('*')
+          .eq('clerk_user_id', userId)
+          .order('submitted_at', { ascending: false })
+          .limit(100)
+
+        const submissions: Submission[] = (subRows || []).map(row => ({
+          questionId: row.question_id,
+          title: row.title,
+          difficulty: row.difficulty as Difficulty,
+          language: row.language,
+          passed: row.passed,
+          timestamp: row.submitted_at,
+        }))
+
+        // 4. Load heatmap
+        const { data: heatmapRows } = await supabase
+          .from('heatmap_data')
+          .select('*')
+          .eq('clerk_user_id', userId)
+
+        const heatmap: Record<string, number> = {}
+        if (heatmapRows) {
+          for (const row of heatmapRows) {
+            heatmap[row.date] = row.count
+          }
+        }
+
+        set({
+          displayName: profile.display_name || 'Coder',
+          joinedAt: profile.joined_at,
+          rating: profile.rating || 0,
+          currentStreak: profile.current_streak || 0,
+          maxStreak: profile.max_streak || 0,
+          lastSolveDate: profile.last_solve_date || '',
+          solvedMap,
+          submissions,
+          heatmap,
+          isLoading: false,
+          isSynced: true,
+        })
+      } else {
+        // New user — create profile in Supabase
+        const state = get()
+        await supabase
+          .from('profiles')
+          .insert({
+            clerk_user_id: userId,
+            display_name: state.displayName,
+            rating: state.rating,
+            current_streak: state.currentStreak,
+            max_streak: state.maxStreak,
+            last_solve_date: state.lastSolveDate,
+          })
+
+        // If user had localStorage data, sync it up
+        if (Object.keys(state.solvedMap).length > 0) {
+          const solvedEntries = Object.values(state.solvedMap).map(entry => ({
+            clerk_user_id: userId,
+            question_id: entry.questionId,
+            difficulty: entry.difficulty,
+            language: entry.language,
+            title: entry.title,
+            solved_at: entry.solvedAt,
+          }))
+          await supabase.from('solved_problems').upsert(solvedEntries, { onConflict: 'clerk_user_id,question_id' })
+        }
+
+        if (state.submissions.length > 0) {
+          const subEntries = state.submissions.map(sub => ({
+            clerk_user_id: userId,
+            question_id: sub.questionId,
+            title: sub.title,
+            difficulty: sub.difficulty,
+            language: sub.language,
+            passed: sub.passed,
+            submitted_at: sub.timestamp,
+          }))
+          await supabase.from('submissions').insert(subEntries)
+        }
+
+        if (Object.keys(state.heatmap).length > 0) {
+          const heatmapEntries = Object.entries(state.heatmap).map(([date, count]) => ({
+            clerk_user_id: userId,
+            date,
+            count,
+          }))
+          await supabase.from('heatmap_data').upsert(heatmapEntries, { onConflict: 'clerk_user_id,date' })
+        }
+
+        set({ isLoading: false, isSynced: true })
+      }
+    } catch (error) {
+      console.error('Failed to load from Supabase:', error)
+      set({ isLoading: false })
+    }
   },
 
   // ─── Actions ───────────────────────────────────────────
@@ -242,8 +465,22 @@ export const useUserStore = create<UserState>((set, get) => ({
         lastSolveDate: today,
       }
 
-      // Persist
+      // Persist to localStorage (fallback)
       setTimeout(() => saveState(get()), 0)
+
+      // Sync to Supabase if authenticated
+      const userId = state.clerkUserId
+      if (userId) {
+        const entry = newSolvedMap[questionId]
+        insertSolvedProblem(userId, entry)
+        upsertProfile(userId, {
+          display_name: state.displayName,
+          rating: newRating,
+          current_streak: newStreak,
+          max_streak: newMaxStreak,
+          last_solve_date: today,
+        })
+      }
 
       return newState
     })
@@ -269,7 +506,16 @@ export const useUserStore = create<UserState>((set, get) => ({
         submissions: [newSubmission, ...state.submissions].slice(0, 100),
       }
 
+      // Persist to localStorage (fallback)
       setTimeout(() => saveState(get()), 0)
+
+      // Sync to Supabase if authenticated
+      const userId = state.clerkUserId
+      if (userId) {
+        insertSubmission(userId, newSubmission)
+        upsertHeatmap(userId, today, newHeatmap[today])
+      }
+
       return newState
     })
   },
@@ -277,5 +523,17 @@ export const useUserStore = create<UserState>((set, get) => ({
   updateDisplayName: (name) => {
     set({ displayName: name })
     setTimeout(() => saveState(get()), 0)
+
+    // Sync to Supabase if authenticated
+    const userId = get().clerkUserId
+    if (userId) {
+      upsertProfile(userId, {
+        display_name: name,
+        rating: get().rating,
+        current_streak: get().currentStreak,
+        max_streak: get().maxStreak,
+        last_solve_date: get().lastSolveDate,
+      })
+    }
   },
 }))
